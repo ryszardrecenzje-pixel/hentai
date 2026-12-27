@@ -9,40 +9,50 @@
   * { box-sizing: border-box; }
   body { margin: 0; overflow: hidden; background: #0c1024; color: #fff; font: 16px system-ui, sans-serif; }
   canvas { display: block; }
-  #hud { position: fixed; inset: 16px 16px auto; display: flex; justify-content: space-between; pointer-events: none; text-shadow: 0 2px 4px #000; }
-  .bar { width: min(320px, 45vw); height: 18px; margin-top: 6px; background: #0009; border: 2px solid #fff; transform: skewX(-15deg); }
-  .bar.mp { height: 10px; width: min(240px, 34vw); }
-  .bar i { display: block; height: 100%; width: 100%; background: #ff4664; }
+  [hidden] { display: none !important; }
+  #hud { position: fixed; inset: 14px 16px auto; display: flex; gap: 24px; align-items: start; pointer-events: none; text-shadow: 0 2px 4px #000; }
+  .bar { position: relative; width: min(280px, 30vw); height: 17px; margin-top: 5px; background: #0009; border: 2px solid #fff; transform: skewX(-15deg); }
+  .bar.mp { height: 10px; width: min(210px, 23vw); }
+  .bar i { position: absolute; inset: 0 auto 0 0; background: #ff4664; }
+  .bar .cap { background: #7a1f33; }
   .bar.mp i { background: #42c6ff; }
-  #info { text-align: right; font-weight: 700; }
-  #banner { position: fixed; top: 24%; width: 100%; text-align: center; font-size: clamp(32px, 8vw, 80px); font-weight: 900; font-style: italic; text-shadow: 0 4px 0 #d81e5b; opacity: 0; transition: opacity .3s; pointer-events: none; }
-  #menu { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 16px; text-align: center; background: #080b1ccc; }
-  #menu[hidden], #hud[hidden] { display: none; }
-  h1 { margin: 0; font-size: clamp(40px, 10vw, 96px); font-style: italic; font-weight: 900; text-shadow: 0 5px 0 #d81e5b; }
-  p { margin: 0; line-height: 1.7; }
-  button { margin: 4px; padding: 14px 26px; font: 700 18px system-ui, sans-serif; color: #fff; background: #d81e5b; border: 2px solid #fff; cursor: pointer; }
-  button[data-hero=yuki] { background: #1769b5; }
-  button:hover, button:focus-visible { outline: 4px solid #ffd84d; }
-  kbd { padding: 2px 7px; background: #fff; color: #111; border-radius: 4px; font-weight: 700; }
+  .bar.mp.empty { border-color: #ffd84d; background: #a33; }
+  #info { margin-left: auto; text-align: right; font-weight: 700; }
+  #banner { position: fixed; top: 22%; width: 100%; text-align: center; font-size: clamp(28px, 7vw, 72px); font-weight: 900; font-style: italic; text-shadow: 0 4px 0 #d81e5b; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  #menu { position: fixed; inset: 0; overflow: auto; display: grid; align-content: safe center; justify-items: center; gap: 12px; padding: 16px; text-align: center; background: #080b1cd9; }
+  h1 { margin: 0; font-size: clamp(34px, 7vw, 68px); font-style: italic; font-weight: 900; text-shadow: 0 5px 0 #d81e5b; }
+  p { margin: 0; line-height: 1.8; }
+  button, select { padding: 10px 16px; font: 700 16px system-ui, sans-serif; color: #fff; background: #2a3263; border: 2px solid #fff; cursor: pointer; }
+  button:hover, button:focus-visible, select:focus-visible { outline: 4px solid #ffd84d; }
+  button[aria-pressed=true], #resume { background: #d81e5b; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  #heroes { display: grid; grid-template-columns: repeat(4, minmax(0, 170px)); gap: 8px; }
+  #heroes small { display: block; font-weight: 400; }
+  #heroes button { border-bottom: 8px solid var(--c); }
+  #moves { min-height: 150px; padding: 10px 18px; background: #0008; text-align: left; border-spacing: 14px 3px; }
+  kbd { padding: 1px 7px; background: #fff; color: #111; border-radius: 4px; font-weight: 700; }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
-<div id="hud" hidden>
-  <div><b id="name"></b><div class="bar"><i id="hp"></i></div><div class="bar mp"><i id="mp"></i></div></div>
-  <div id="info"></div>
-</div>
+<div id="hud" hidden></div>
 <div id="banner" role="status"></div>
 <div id="menu">
   <h1 id="title">NEON FIST</h1>
-  <p id="sub">Pokonaj 5 fal i bossa. Wybierz postać:</p>
-  <div>
+  <p id="sub"></p>
+  <div class="row">
     <button id="resume" hidden>Wróć do gry</button>
-    <button data-hero="ren">Ren: ogień, siła</button>
-    <button data-hero="yuki">Yuki: lód, szybkość</button>
+    <button id="one" aria-pressed="true">1 gracz</button>
+    <button id="two" aria-pressed="false">2 graczy</button>
+    <label>Poziom: <select id="stage"></select></label>
   </div>
-  <p><kbd>WASD</kbd> / strzałki: ruch &nbsp; <kbd>J</kbd> cios (3× = kombinacja) &nbsp; <kbd>K</kbd> skok<br>
-  <kbd>L</kbd> blok &nbsp; <kbd>U</kbd> moc &nbsp; <kbd>K</kbd> potem <kbd>J</kbd> kopniak z wyskoku &nbsp; <kbd>P</kbd> pauza</p>
+  <div id="heroes"></div>
+  <table id="moves" aria-live="polite"></table>
+  <p><b>Gracz 1:</b> <kbd>WASD</kbd> ruch <kbd>J</kbd> atak <kbd>K</kbd> skok <kbd>L</kbd> obrona &nbsp;
+  <b>Gracz 2:</b> <kbd>strzałki</kbd> ruch <kbd>Num 1</kbd> atak <kbd>Num 2</kbd> skok <kbd>Num 3</kbd> obrona (albo <kbd>,</kbd> <kbd>.</kbd> <kbd>/</kbd>)<br>
+  <b>Moce:</b> klawisze po kolei, szybko: obrona, kierunek, atak lub skok. &nbsp; <b>Bieg:</b> dwa razy w bok, potem atak, skok lub obrona (przewrót).<br>
+  <b>Chwyt:</b> ogłusz ciosami i wejdź we wroga; atak bije, kierunek + atak rzuca. &nbsp; <b>Ratunek:</b> skok w locie po ciosie.<br>
+  <b>Przedmioty:</b> atak podnosi, używa i pije; z biegu lub skoku rzuca. &nbsp; <kbd>P</kbd> pauza</p>
 </div>
 <script type="module" src="main.js"></script>
 </body>
